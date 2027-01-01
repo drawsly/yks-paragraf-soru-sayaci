@@ -1,6 +1,6 @@
 # YKS Paragraf Defteri
 
-YKS Türkçe paragraf çalışmaları için yerel bir süre sayacı, kitaplık ve çalışma geçmişi. Kayıtlar tarayıcıda değil, sunucudaki `data/records.json` ve `data/books.json` dosyalarında saklanır.
+YKS Türkçe paragraf çalışmaları için yerel bir süre sayacı, kitaplık ve çalışma geçmişi. Oturumu bitirince süre, soru turları ve isteğe bağlı not otomatik kaydedilir. Veriler tarayıcıda değil, sunucudaki `data/records.json` ve `data/books.json` dosyalarında saklanır.
 
 ## Çalıştırma
 
@@ -18,7 +18,7 @@ Durdurmak için `docker compose down` komutunu kullanın. Kayıtlar `./data/reco
 
 Metin ve form alanlarında kısayollar devre dışıdır. Son soru süresi oturum bitirilirken otomatik kaydedilir. Eski oturumlarda `lapTimes` alanı bulunmayabilir; arayüz bunları tur detayı olmadan göstermeye devam eder.
 
-İstatistik sekmesi oturumların ortalama netini, toplam süre/toplam soru üzerinden ağırlıklı ortalama soru süresini ve kitap bazında özetleri hesaplar.
+Soru sayısı, kaydedilen turlardan otomatik hesaplanır. İstatistik sekmesi toplam çalışma süresini, toplam süre/toplam soru üzerinden ağırlıklı ortalama soru süresini ve kitap bazındaki süre özetlerini gösterir. Eski kayıt dosyaları korunur; yeni oturumlarda doğru/yanlış sonucu istenmez.
 
 ## Dosya yapısı
 
@@ -39,7 +39,7 @@ Metin ve form alanlarında kısayollar devre dışıdır. Son soru süresi oturu
 └── server.js
 ```
 
-`server.js` Express API'sini ve JSON dosyasına kalıcı yazmayı sağlar. Sayaç geçen süreyi `Date.now()` farkından hesaplar; geçmiş tablosunda soru başına ortalama süre ve 4 yanlışın 1 doğruyu götürdüğü net değeri gösterilir.
+`server.js` Express API'sini ve JSON dosyasına kalıcı yazmayı sağlar. Sayaç geçen süreyi `Date.now()` farkından hesaplar; geçmiş tablosunda soru başına ortalama süre ve isteğe bağlı not gösterilir.
 
 ## Test
 

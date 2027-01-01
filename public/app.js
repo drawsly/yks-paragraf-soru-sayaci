@@ -3,19 +3,19 @@ const timerPanel = document.querySelector('.timer-panel');
 const statusElement = document.querySelector('#session-status');
 const captionElement = document.querySelector('#timer-caption');
 const sessionContext = document.querySelector('#session-context');
-const startButton = document.querySelector('#start-button');
 const topStartButton = document.querySelector('#start-session-button');
 const pauseButton = document.querySelector('#pause-button');
 const lapButton = document.querySelector('#lap-button');
 const resetButton = document.querySelector('#reset-button');
 const finishButton = document.querySelector('#finish-button');
+const discardButton = document.querySelector('#discard-button');
+const sessionNote = document.querySelector('#session-note');
 const lapCount = document.querySelector('#lap-count');
 const currentLapTime = document.querySelector('#current-lap-time');
 const lapList = document.querySelector('#lap-list');
-const form = document.querySelector('#record-form');
-const formHelp = document.querySelector('#form-help');
-const saveButton = document.querySelector('#save-button');
-const discardButton = document.querySelector('#discard-button');
+const lapDialog = document.querySelector('#lap-dialog');
+const lapDialogContext = document.querySelector('#lap-dialog-context');
+const lapDialogList = document.querySelector('#lap-dialog-list');
 const recordCount = document.querySelector('#record-count');
 const recordsBody = document.querySelector('#records-body');
 const emptyState = document.querySelector('#empty-state');
@@ -23,6 +23,8 @@ const notice = document.querySelector('#notice');
 const bookForm = document.querySelector('#book-form');
 const bookNameInput = document.querySelector('#book-name');
 const addBookButton = document.querySelector('#add-book-button');
+const booksDisclosure = document.querySelector('#books-disclosure');
+const bookCount = document.querySelector('#book-count');
 const booksList = document.querySelector('#books-list');
 const booksEmpty = document.querySelector('#books-empty');
 const startDialog = document.querySelector('#start-dialog');
@@ -35,19 +37,11 @@ const practiceView = document.querySelector('#practice-view');
 const statisticsView = document.querySelector('#statistics-view');
 const practiceTab = document.querySelector('#practice-tab');
 const statisticsTab = document.querySelector('#statistics-tab');
-const averageNetElement = document.querySelector('#average-net');
 const averageSecondsElement = document.querySelector('#average-seconds');
+const totalDurationElement = document.querySelector('#total-duration');
 const statisticsSessionCount = document.querySelector('#statistics-session-count');
 const bookStatisticsBody = document.querySelector('#book-statistics-body');
 const statisticsEmpty = document.querySelector('#statistics-empty');
-
-const fields = {
-  questionCount: form.elements.questionCount,
-  correctCount: form.elements.correctCount,
-  wrongCount: form.elements.wrongCount,
-  source: form.elements.source,
-  note: form.elements.note,
-};
 
 let state = 'idle';
 let currentView = 'practice';
@@ -112,27 +106,24 @@ function setState(nextState) {
   const isPaused = state === 'paused';
   const isComplete = state === 'complete';
 
-  startButton.hidden = !isIdle;
   topStartButton.disabled = !isIdle;
+  topStartButton.textContent = isIdle ? 'Paragrafa Başla' : 'Oturum açık';
   pauseButton.hidden = isIdle || isComplete;
   pauseButton.textContent = isPaused ? 'Devam Et' : 'Duraklat';
   lapButton.hidden = isIdle || isComplete;
   lapButton.disabled = !isRunning;
   resetButton.hidden = !isPaused;
+  finishButton.hidden = isIdle;
   finishButton.disabled = isIdle || isComplete;
-  finishButton.hidden = isComplete;
-  for (const field of Object.values(fields)) field.disabled = !isComplete;
-  saveButton.disabled = !isComplete;
+  finishButton.textContent = isComplete ? 'Kaydı yeniden dene' : 'Bitir & Kaydet';
   discardButton.hidden = !isComplete;
-  formHelp.textContent = isComplete
-    ? `${lapTimes.length} soru süresi kaydedildi. Doğru ve yanlış sayılarının toplamı soru sayısını aşamaz.`
-    : 'Süreyi bitirdikten sonra sonuçları girin.';
+  sessionNote.disabled = isIdle;
   captionElement.textContent = isRunning
     ? 'Süre akıyor. N ile soruyu tamamlayıp sonrakine geçin.'
     : isPaused
       ? 'Sayaç duraklatıldı; Devam Et veya R ile sıfırlayın.'
       : isComplete
-        ? 'Süre durdu. Sonuçları girip kaydı ekleyin.'
+        ? 'Süre tamamlandı; kayıt sunucuya ekleniyor.'
         : 'Hazır olduğunuzda oturumu başlatın.';
   sessionContext.textContent = currentSession
     ? `${currentSession.bookName} · Test ${currentSession.testNumber}`
@@ -153,7 +144,7 @@ function beginSession(session) {
   accumulatedMs = 0;
   currentLapAccumulatedMs = 0;
   lapTimes = [];
-  form.reset();
+  sessionNote.value = '';
   renderLapTimes();
   resumeTimer();
 }
@@ -180,23 +171,52 @@ function recordLap() {
   captionElement.textContent = `${lapTimes.length}. soru ${formatClock(lapTimes.at(-1))} olarak kaydedildi.`;
 }
 
-function finishTimer() {
-  const now = Date.now();
-  if (state === 'running') {
-    accumulatedMs += now - startedAt;
-    currentLapAccumulatedMs += now - currentLapStartedAt;
-    window.clearInterval(intervalId);
-    intervalId = null;
+async function finishTimer() {
+  if (!currentSession || !['running', 'paused', 'complete'].includes(state)) return;
+
+  if (state !== 'complete') {
+    const now = Date.now();
+    if (state === 'running') {
+      accumulatedMs += now - startedAt;
+      currentLapAccumulatedMs += now - currentLapStartedAt;
+      window.clearInterval(intervalId);
+      intervalId = null;
+    }
+    if (currentLapAccumulatedMs > 0) {
+      lapTimes.push(Math.floor(currentLapAccumulatedMs / 1000));
+      currentLapAccumulatedMs = 0;
+    }
+    setState('complete');
+    renderTimer();
+    renderLapTimes();
   }
-  if (currentLapAccumulatedMs > 0) {
-    lapTimes.push(Math.floor(currentLapAccumulatedMs / 1000));
-    currentLapAccumulatedMs = 0;
+
+  finishButton.disabled = true;
+  finishButton.textContent = 'Kaydediliyor…';
+  discardButton.disabled = true;
+  sessionNote.disabled = true;
+  captionElement.textContent = 'Süre tamamlandı; kayıt ekleniyor…';
+
+  try {
+    await request('/api/records', {
+      method: 'POST',
+      body: JSON.stringify({
+        durationSeconds: Math.floor(accumulatedMs / 1000),
+        note: sessionNote.value.trim(),
+        lapTimes: [...lapTimes],
+        ...currentSession,
+      }),
+    });
+    resetSession();
+    if (await loadRecords()) showNotice('Çalışma kaydedildi.', 'success');
+  } catch (error) {
+    finishButton.textContent = 'Kaydı yeniden dene';
+    finishButton.disabled = false;
+    discardButton.disabled = false;
+    sessionNote.disabled = false;
+    captionElement.textContent = 'Kayıt eklenemedi; yeniden deneyin veya oturumu atın.';
+    showNotice(`Kayıt eklenemedi: ${error.message}`);
   }
-  setState('complete');
-  renderTimer();
-  renderLapTimes();
-  if (lapTimes.length > 0) fields.questionCount.value = String(lapTimes.length);
-  fields.questionCount.focus();
 }
 
 function resetSession() {
@@ -208,7 +228,7 @@ function resetSession() {
   currentLapStartedAt = 0;
   currentSession = null;
   lapTimes = [];
-  form.reset();
+  sessionNote.value = '';
   renderLapTimes();
   renderTimer();
   setState('idle');
@@ -254,21 +274,16 @@ function formatDate(value) {
 }
 
 function formatAverage(duration, questions) {
+  if (questions <= 0) return '—';
   return new Intl.NumberFormat('tr-TR', {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
   }).format(duration / questions);
 }
 
-function formatNumber(value, digits = 2) {
-  return new Intl.NumberFormat('tr-TR', {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: digits,
-  }).format(Object.is(value, -0) ? 0 : value);
-}
-
-function formatNet(correct, wrong, digits = 2) {
-  return formatNumber(correct - wrong / 4, digits);
+function getQuestionCount(record) {
+  if (Number.isSafeInteger(record.questionCount)) return record.questionCount;
+  return Array.isArray(record.lapTimes) ? record.lapTimes.length : 0;
 }
 
 function createCell(text, className = '') {
@@ -291,19 +306,27 @@ function createLapCell(record) {
     return cell;
   }
 
-  const details = document.createElement('details');
-  details.className = 'lap-details';
-  const summary = document.createElement('summary');
-  summary.textContent = `${times.length} tur`;
-  const list = document.createElement('ol');
-  list.className = 'lap-detail-list';
-  times.forEach((seconds, index) => {
-    const item = document.createElement('li');
-    item.textContent = `Soru ${index + 1}: ${formatClock(seconds)}`;
-    list.append(item);
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'lap-open-button';
+  button.textContent = `${times.length} tur`;
+  button.setAttribute('aria-label', `${times.length} soru turunun sürelerini göster`);
+  button.addEventListener('click', () => {
+    const testLabel = record.testNumber ? ` · Test ${record.testNumber}` : '';
+    lapDialogContext.textContent = `${getBookName(record)}${testLabel} · ${formatDate(record.createdAt)}`;
+    lapDialogList.replaceChildren();
+    times.forEach((seconds, index) => {
+      const item = document.createElement('li');
+      const label = document.createElement('span');
+      label.textContent = `Soru ${index + 1}`;
+      const time = document.createElement('time');
+      time.textContent = formatClock(seconds);
+      item.append(label, time);
+      lapDialogList.append(item);
+    });
+    lapDialog.showModal();
   });
-  details.append(summary, list);
-  cell.append(details);
+  cell.append(button);
   return cell;
 }
 
@@ -315,15 +338,13 @@ function renderRecords() {
   for (const record of records) {
     const row = document.createElement('tr');
     const testLabel = record.testNumber ? ` · Test ${record.testNumber}` : '';
+    const questionCount = getQuestionCount(record);
     row.append(
       createCell(formatDate(record.createdAt)),
       createCell(`${getBookName(record)}${testLabel}`, 'session-cell'),
       createCell(formatClock(record.durationSeconds), 'numeric'),
-      createCell(String(record.questionCount), 'numeric'),
-      createCell(formatAverage(record.durationSeconds, record.questionCount), 'numeric'),
-      createCell(String(record.correctCount), 'numeric'),
-      createCell(String(record.wrongCount), 'numeric'),
-      createCell(formatNet(record.correctCount, record.wrongCount), 'numeric'),
+      createCell(String(questionCount), 'numeric'),
+      createCell(formatAverage(record.durationSeconds, questionCount), 'numeric'),
       createLapCell(record),
       createCell([record.source, record.note].filter(Boolean).join(' · ') || '—', 'note-cell'),
     );
@@ -347,11 +368,12 @@ function renderBookStatistics() {
   for (const record of records) {
     const name = getBookName(record);
     const key = record.bookId || `legacy:${name}`;
-    const group = groups.get(key) || { name, sessions: 0, questions: 0, seconds: 0, net: 0 };
+    const group = groups.get(key) || { name, sessions: 0, questions: 0, seconds: 0, questionSeconds: 0 };
     group.sessions += 1;
-    group.questions += record.questionCount;
+    const questionCount = getQuestionCount(record);
+    group.questions += questionCount;
     group.seconds += record.durationSeconds;
-    group.net += record.correctCount - record.wrongCount / 4;
+    if (questionCount > 0) group.questionSeconds += record.durationSeconds;
     groups.set(key, group);
   }
 
@@ -363,8 +385,8 @@ function renderBookStatistics() {
       createCell(group.name),
       createCell(String(group.sessions), 'numeric'),
       createCell(String(group.questions), 'numeric'),
-      createCell(formatNet(group.net / group.sessions), 'numeric'),
-      createCell(formatAverage(group.seconds, group.questions), 'numeric'),
+      createCell(formatClock(group.seconds), 'numeric'),
+      createCell(formatAverage(group.questionSeconds, group.questions), 'numeric'),
     );
     bookStatisticsBody.append(row);
   }
@@ -372,18 +394,12 @@ function renderBookStatistics() {
 
 function renderStatistics() {
   statisticsSessionCount.textContent = String(records.length);
-  if (records.length === 0) {
-    averageNetElement.textContent = '—';
-    averageSecondsElement.textContent = '—';
-    renderBookStatistics();
-    return;
-  }
-
-  const totalNet = records.reduce((sum, record) => sum + record.correctCount - record.wrongCount / 4, 0);
   const totalSeconds = records.reduce((sum, record) => sum + record.durationSeconds, 0);
-  const totalQuestions = records.reduce((sum, record) => sum + record.questionCount, 0);
-  averageNetElement.textContent = formatNumber(totalNet / records.length);
-  averageSecondsElement.textContent = totalQuestions > 0 ? `${formatAverage(totalSeconds, totalQuestions)} sn` : '—';
+  const recordsWithQuestions = records.filter((record) => getQuestionCount(record) > 0);
+  const totalQuestions = recordsWithQuestions.reduce((sum, record) => sum + getQuestionCount(record), 0);
+  const questionSeconds = recordsWithQuestions.reduce((sum, record) => sum + record.durationSeconds, 0);
+  totalDurationElement.textContent = formatClock(totalSeconds);
+  averageSecondsElement.textContent = totalQuestions > 0 ? `${formatAverage(questionSeconds, totalQuestions)} sn` : '—';
   renderBookStatistics();
 }
 
@@ -414,6 +430,7 @@ function populateBookSelect() {
 
 function renderBooks() {
   booksList.replaceChildren();
+  bookCount.textContent = `${books.length} kitap`;
   booksEmpty.hidden = books.length !== 0;
   for (const book of books) {
     const item = document.createElement('li');
@@ -488,7 +505,6 @@ function switchView(view) {
   if (!showPractice) renderStatistics();
 }
 
-startButton.addEventListener('click', openStartDialog);
 topStartButton.addEventListener('click', openStartDialog);
 pauseButton.addEventListener('click', () => {
   if (state === 'running') pauseTimer();
@@ -498,14 +514,14 @@ lapButton.addEventListener('click', recordLap);
 resetButton.addEventListener('click', confirmReset);
 finishButton.addEventListener('click', finishTimer);
 discardButton.addEventListener('click', () => {
-  form.reset();
-  resetSession();
+  if (state === 'complete' && window.confirm('Kaydedilemeyen oturum ve not silinsin mi?')) resetSession();
 });
 
 document.querySelector('#close-start-dialog').addEventListener('click', () => startDialog.close());
 document.querySelector('#cancel-start').addEventListener('click', () => startDialog.close());
 document.querySelector('#add-book-from-dialog').addEventListener('click', () => {
   startDialog.close();
+  booksDisclosure.open = true;
   bookNameInput.focus();
   bookNameInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
 });
@@ -549,48 +565,6 @@ bookForm.addEventListener('submit', async (event) => {
   } finally {
     addBookButton.disabled = false;
     addBookButton.textContent = 'Yeni Ekle';
-  }
-});
-
-form.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  if (state !== 'complete' || !currentSession) return;
-
-  const questionCount = Number(fields.questionCount.value);
-  const correctCount = Number(fields.correctCount.value);
-  const wrongCount = Number(fields.wrongCount.value);
-  if (correctCount + wrongCount > questionCount) {
-    showNotice('Doğru ve yanlış sayılarının toplamı soru sayısını aşamaz.');
-    fields.correctCount.focus();
-    return;
-  }
-
-  saveButton.disabled = true;
-  saveButton.textContent = 'Kaydediliyor…';
-  const payload = {
-    durationSeconds: Math.floor(accumulatedMs / 1000),
-    questionCount,
-    correctCount,
-    wrongCount,
-    source: fields.source.value.trim(),
-    note: fields.note.value.trim(),
-    lapTimes: [...lapTimes],
-    ...currentSession,
-  };
-
-  try {
-    await request('/api/records', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
-    form.reset();
-    resetSession();
-    if (await loadRecords()) showNotice('Çalışma kaydedildi.', 'success');
-  } catch (error) {
-    showNotice(`Kayıt eklenemedi: ${error.message}`);
-  } finally {
-    saveButton.textContent = 'Kaydı ekle';
-    saveButton.disabled = state !== 'complete';
   }
 });
 

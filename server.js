@@ -57,26 +57,39 @@ function validateRecord(input) {
     return 'Geçerli bir kayıt gönderin.';
   }
 
-  const { durationSeconds, questionCount, correctCount, wrongCount } = input;
-  const counts = [questionCount, correctCount, wrongCount];
-  if (!counts.every((value) => Number.isSafeInteger(value) && value >= 0)) {
-    return 'Soru, doğru ve yanlış sayıları sıfır veya daha büyük tam sayı olmalıdır.';
-  }
-  if (questionCount < 1) {
-    return 'Soru sayısı en az 1 olmalıdır.';
-  }
-  if (correctCount + wrongCount > questionCount) {
-    return 'Doğru ve yanlış sayılarının toplamı soru sayısını aşamaz.';
-  }
-  if (!Number.isSafeInteger(durationSeconds) || durationSeconds < 0) {
-    return 'Süre sıfır veya daha büyük tam sayı saniye olmalıdır.';
-  }
+  const { durationSeconds } = input;
   if (input.lapTimes !== undefined && (
     !Array.isArray(input.lapTimes)
     || input.lapTimes.length > MAX_LAP_COUNT
     || !input.lapTimes.every((seconds) => Number.isSafeInteger(seconds) && seconds >= 0)
   )) {
     return `Tur süreleri sıfır veya daha büyük tam sayı saniyelerden oluşmalı (en fazla ${MAX_LAP_COUNT} tur).`;
+  }
+  const lapTimes = input.lapTimes || [];
+  const questionCount = input.questionCount === undefined ? lapTimes.length : input.questionCount;
+  const hasQuestionCount = input.questionCount !== undefined;
+  const hasCorrectCount = input.correctCount !== undefined;
+  const hasWrongCount = input.wrongCount !== undefined;
+
+  if (!Number.isSafeInteger(questionCount) || questionCount < 0 || (hasQuestionCount && questionCount < 1)) {
+    return 'Soru sayısı sıfır veya daha büyük olmalı; elle girildiğinde en az 1 olmalıdır.';
+  }
+  if (hasCorrectCount !== hasWrongCount) {
+    return 'Doğru ve yanlış sayıları birlikte gönderilmelidir.';
+  }
+  if (hasCorrectCount) {
+    if (![input.correctCount, input.wrongCount].every((value) => Number.isSafeInteger(value) && value >= 0)) {
+      return 'Doğru ve yanlış sayıları sıfır veya daha büyük tam sayı olmalıdır.';
+    }
+    if (questionCount < 1) {
+      return 'Sonuç girildiğinde soru sayısı en az 1 olmalıdır.';
+    }
+    if (input.correctCount + input.wrongCount > questionCount) {
+      return 'Doğru ve yanlış sayılarının toplamı soru sayısını aşamaz.';
+    }
+  }
+  if (!Number.isSafeInteger(durationSeconds) || durationSeconds < 0) {
+    return 'Süre sıfır veya daha büyük tam sayı saniye olmalıdır.';
   }
 
   const hasBookMetadata = ['bookId', 'bookName', 'testNumber'].some((field) => input[field] !== undefined);
@@ -145,13 +158,15 @@ function createApp({
           id: crypto.randomUUID(),
           createdAt: new Date().toISOString(),
           durationSeconds: request.body.durationSeconds,
-          questionCount: request.body.questionCount,
-          correctCount: request.body.correctCount,
-          wrongCount: request.body.wrongCount,
-          source: (request.body.source || '').trim(),
+          questionCount: request.body.questionCount ?? request.body.lapTimes?.length ?? 0,
           note: (request.body.note || '').trim(),
           lapTimes: request.body.lapTimes || [],
         };
+        if (request.body.source !== undefined) nextRecord.source = request.body.source.trim();
+        if (request.body.correctCount !== undefined) {
+          nextRecord.correctCount = request.body.correctCount;
+          nextRecord.wrongCount = request.body.wrongCount;
+        }
         if (request.body.bookId !== undefined) {
           nextRecord.bookId = request.body.bookId;
           nextRecord.bookName = request.body.bookName.trim();

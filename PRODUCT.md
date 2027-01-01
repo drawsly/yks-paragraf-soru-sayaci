@@ -12,7 +12,7 @@ Working assumption, inferred from the request because no interview response was 
 
 ## Product Purpose
 
-Help a learner time paragraph-question practice and review their session history, pace, and answer outcomes.
+Help a learner time paragraph-question practice, add a short note, and review session history and pace.
 
 ## Positioning
 
@@ -20,13 +20,14 @@ The requested MVP keeps the learner's records on their own machine in a server-s
 
 ## Operating Context
 
-The learner starts a timed practice session, pauses or resumes it as needed, enters the question and answer counts with an optional note or source, saves the session, and reviews or deletes past records.
+The learner chooses a book and test, times a practice session with optional question laps and a short note, finishes to save it automatically, and reviews or deletes past records.
 
 ## Capabilities and Constraints
 
-- Confirmed: a `Date.now()`-based timer, session recording, history with average seconds per question and net score (`correct - wrong / 4`), and record deletion.
+- Confirmed: a `Date.now()`-based timer, automatic session recording on finish, optional notes, history with average seconds per question, and record deletion.
 - Confirmed: Space/N/R timer shortcuts, per-question lap times, persistent book management with book/test session context, and a statistics view summarizing net, pace, and book-level history.
 - Confirmed: Node.js with Express and a lightweight HTML/CSS/Vanilla JS interface; Docker Compose serves the app at `localhost:3000`.
+- Confirmed: question counts are derived from recorded laps; statistics summarize total practice time, pace, and book-level sessions.
 - Confirmed: records and the book list are persisted in server-side JSON files under `data/` and mounted from the host; browser storage must not hold application records.
 - Working assumption, inferred from the MVP scope: this is a practice-tracking tool, not a question authoring or answer-grading system.
 - Working assumption, inferred from the requested file-based option: JSON file persistence is suitable for this single-user local deployment.

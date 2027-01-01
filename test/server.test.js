@@ -57,15 +57,13 @@ test('records are validated, persisted, listed, and deleted without losing concu
 
   const payloads = Array.from({ length: 8 }, (_, index) => ({
     durationSeconds: 120 + index,
-    questionCount: 10,
-    correctCount: 7,
-    wrongCount: 2,
+    ...(index === 0
+      ? { note: 'Ana düşünce sorularına dikkat' }
+      : { questionCount: 10, correctCount: 7, wrongCount: 2, source: `Yayın ${index}`, note: '' }),
     bookId: book.id,
     bookName: book.name,
     testNumber: index + 1,
     lapTimes: [12 + index, 18],
-    source: `Yayın ${index}`,
-    note: '',
   }));
   const createdResponses = await Promise.all(payloads.map((payload) => fetch(`${baseUrl}/api/records`, {
     method: 'POST',
@@ -78,6 +76,11 @@ test('records are validated, persisted, listed, and deleted without losing concu
   assert.equal(persisted.length, payloads.length);
   assert.ok(created.every((record) => record.id && record.createdAt));
   assert.deepEqual(created[0].lapTimes, payloads[0].lapTimes);
+  assert.equal(created[0].questionCount, payloads[0].lapTimes.length);
+  assert.equal(Object.hasOwn(created[0], 'correctCount'), false);
+  assert.equal(Object.hasOwn(created[0], 'wrongCount'), false);
+  assert.equal(Object.hasOwn(created[0], 'source'), false);
+  assert.equal(created[0].note, payloads[0].note);
   assert.equal(created[0].bookName, book.name);
   assert.equal(created[0].testNumber, 1);
 
