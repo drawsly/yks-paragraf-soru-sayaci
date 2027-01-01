@@ -573,8 +573,10 @@ function switchView(view) {
   const showPractice = view === 'practice';
   practiceView.hidden = !showPractice;
   statisticsView.hidden = showPractice;
-  practiceTab.toggleAttribute('aria-current', showPractice);
-  statisticsTab.toggleAttribute('aria-current', !showPractice);
+  if (showPractice) practiceTab.setAttribute('aria-current', 'page');
+  else practiceTab.removeAttribute('aria-current');
+  if (!showPractice) statisticsTab.setAttribute('aria-current', 'page');
+  else statisticsTab.removeAttribute('aria-current');
   if (!showPractice) renderStatistics();
 }
 
