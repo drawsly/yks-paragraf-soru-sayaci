@@ -1,0 +1,17 @@
+{
+  "name": "yks-paragraf-soru-sayaci",
+  "version": "1.0.0",
+  "private": true,
+  "description": "YKS Türkçe paragraf çalışmaları için yerel süre sayacı ve kayıt defteri",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  }
+}

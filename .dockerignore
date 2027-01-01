@@ -1,0 +1,9 @@
+.git
+.env
+node_modules
+npm-debug.log*
+data/records.json
+data/records.json.*.tmp
+data/books.json
+data/books.json.*.tmp
+test

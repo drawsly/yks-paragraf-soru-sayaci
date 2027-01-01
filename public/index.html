@@ -1,0 +1,223 @@
+<!doctype html>
+<!--
+THESIS: A timed paragraph set is a focused work interval, not a generic analytics dashboard; avoid metric-card scaffolding.
+OWN-WORLD: Exam answer-sheet paper, ink-blue rules, charcoal text, a vermilion live timing cue; tabular figures and ruled form controls.
+STORY: Choose a book and test, time each question, then compare saved practice sessions and book-level results.
+FIRST VIEWPORT: Header action opens the book/test start dialog; the timer and result form share the workbench, with question laps alongside.
+FORM: Candidate 7 of seven grounded directions, staged as a clear work surface with tools at its perimeter; seed key 66727549.
+-->
+<html lang="tr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#142a3b">
+    <meta name="description" content="YKS Türkçe paragraf çalışmalarını süre ve sonuçlarıyla takip edin.">
+    <title>Paragraf Defteri — YKS çalışma sayacı</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Paragraf Defteri ana sayfa">
+        <span class="brand-mark" aria-hidden="true">¶</span>
+        <span>Paragraf Defteri</span>
+      </a>
+      <p class="topbar-note">YKS TÜRKÇE <span aria-hidden="true">/</span> ÇALIŞMA KAYDI</p>
+      <button class="button button-primary topbar-action" id="start-session-button" type="button">Paragrafa Başla</button>
+    </header>
+
+    <main class="page-shell">
+      <nav class="page-tabs" aria-label="Uygulama görünümleri">
+        <button class="tab-button" id="practice-tab" type="button" aria-current="page">Çalışma</button>
+        <button class="tab-button" id="statistics-tab" type="button">İstatistik</button>
+      </nav>
+
+      <p id="notice" class="notice" role="status" aria-live="polite" hidden></p>
+
+      <div id="practice-view">
+        <section class="workbench" aria-labelledby="page-title">
+          <div class="timer-panel">
+            <div class="section-heading">
+              <h1 id="page-title">Paragraf çalışması</h1>
+              <span id="session-status" class="status" data-state="idle">Hazır</span>
+            </div>
+            <p id="session-context" class="session-context">Kitap ve test seçerek başlayın.</p>
+
+            <div class="timer-display" aria-label="Geçen süre">
+              <span id="timer" role="timer" aria-live="off">00:00</span>
+            </div>
+            <div class="lap-readout" aria-live="polite">
+              <span><strong id="lap-count">0</strong> soru süresi</span>
+              <span>Bu soru <time id="current-lap-time">00:00</time></span>
+            </div>
+            <p class="timer-caption" id="timer-caption" aria-live="polite">Hazır olduğunuzda oturumu başlatın.</p>
+
+            <div class="timer-controls" aria-label="Sayaç kontrolleri">
+              <button class="button button-primary" id="start-button" type="button">Oturum seç</button>
+              <button class="button button-secondary" id="pause-button" type="button" hidden>Duraklat</button>
+              <button class="button button-secondary" id="lap-button" type="button" hidden disabled>Sonraki soru · N</button>
+              <button class="button button-secondary" id="reset-button" type="button" hidden>Sıfırla · R</button>
+              <button class="button button-secondary" id="finish-button" type="button" disabled>Bitir &amp; Kaydet</button>
+            </div>
+            <ol class="lap-list" id="lap-list" aria-label="Son kaydedilen soru süreleri" aria-live="polite"></ol>
+          </div>
+
+          <form class="record-form" id="record-form">
+            <div class="form-heading">
+              <h2>Çalışma sonucu</h2>
+            </div>
+            <p class="form-help" id="form-help">Süreyi bitirdikten sonra sonuçları girin.</p>
+
+            <div class="count-fields">
+              <label>
+                <span>Toplam soru</span>
+                <input name="questionCount" type="number" min="1" step="1" required disabled>
+              </label>
+              <label>
+                <span>Doğru</span>
+                <input name="correctCount" type="number" min="0" step="1" value="0" required disabled>
+              </label>
+              <label>
+                <span>Yanlış</span>
+                <input name="wrongCount" type="number" min="0" step="1" value="0" required disabled>
+              </label>
+            </div>
+
+            <label class="text-field">
+              <span>Yayın / kaynak <span class="optional">isteğe bağlı</span></span>
+              <input name="source" type="text" maxlength="120" placeholder="Örn. yayın adı" disabled>
+            </label>
+            <label class="text-field">
+              <span>Kısa not <span class="optional">isteğe bağlı</span></span>
+              <input name="note" type="text" maxlength="500" placeholder="Örn. ana düşünce sorularına dikkat" disabled>
+            </label>
+
+            <div class="form-actions">
+              <button class="button button-primary" id="save-button" type="submit" disabled>Kaydı ekle</button>
+              <button class="button button-text" id="discard-button" type="button" hidden>Vazgeç</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="books-section" aria-labelledby="books-title">
+          <div class="books-heading">
+            <div>
+              <h2 id="books-title">Kitaplığım</h2>
+              <p class="history-count">Oturum başlatırken bir kitap ve test numarası seçin.</p>
+            </div>
+            <form class="book-form" id="book-form">
+              <label class="visually-hidden" for="book-name">Kitap adı</label>
+              <input id="book-name" name="name" type="text" maxlength="120" placeholder="Kitap adı" required>
+              <button class="button button-secondary" id="add-book-button" type="submit">Yeni Ekle</button>
+            </form>
+          </div>
+          <p class="empty-state book-empty" id="books-empty" hidden>Henüz kitap yok. Bir kitap ekleyip çalışmaya başlayın.</p>
+          <ul class="book-list" id="books-list" aria-label="Eklenmiş paragraf kitapları"></ul>
+        </section>
+
+        <section class="history-section" aria-labelledby="history-title">
+          <div class="history-heading">
+            <div>
+              <h2 id="history-title">Çalışma geçmişi</h2>
+              <p id="record-count" class="history-count">Kayıtlar sunucudan yükleniyor…</p>
+            </div>
+            <p class="net-note">Net = doğru − yanlış ÷ 4</p>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Tarih</th>
+                  <th scope="col">Kitap / test</th>
+                  <th scope="col">Süre</th>
+                  <th scope="col">Soru</th>
+                  <th scope="col">Ort. sn / soru</th>
+                  <th scope="col">Doğru</th>
+                  <th scope="col">Yanlış</th>
+                  <th scope="col">Net</th>
+                  <th scope="col">Tur süreleri</th>
+                  <th scope="col">Not / kaynak</th>
+                  <th scope="col"><span class="visually-hidden">İşlem</span></th>
+                </tr>
+              </thead>
+              <tbody id="records-body"></tbody>
+            </table>
+            <p class="empty-state" id="empty-state" hidden>Henüz kayıt yok. İlk paragraf çalışmanızı başlatın.</p>
+          </div>
+        </section>
+      </div>
+
+      <section id="statistics-view" class="statistics-view" aria-labelledby="statistics-title" hidden>
+        <h1 id="statistics-title">İstatistik</h1>
+        <p class="statistics-intro">Kaydedilmiş çalışma oturumlarının özeti.</p>
+        <div class="stat-strip" aria-live="polite">
+          <div>
+            <span>Genel ortalama net</span>
+            <strong id="average-net">—</strong>
+          </div>
+          <div>
+            <span>Soru başına ortalama süre</span>
+            <strong id="average-seconds">—</strong>
+          </div>
+          <div>
+            <span>Toplam oturum</span>
+            <strong id="statistics-session-count">0</strong>
+          </div>
+        </div>
+        <section class="book-statistics" aria-labelledby="book-statistics-title">
+          <h2 id="book-statistics-title">Kitap bazında</h2>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Kitap</th>
+                  <th scope="col">Oturum</th>
+                  <th scope="col">Soru</th>
+                  <th scope="col">Ort. net</th>
+                  <th scope="col">Ort. sn / soru</th>
+                </tr>
+              </thead>
+              <tbody id="book-statistics-body"></tbody>
+            </table>
+            <p class="empty-state" id="statistics-empty" hidden>İstatistik için henüz kayıtlı oturum yok.</p>
+          </div>
+        </section>
+      </section>
+
+      <footer class="page-footer">
+        <span>Veriler bu bilgisayardaki sunucu dosyasında saklanır.</span>
+        <span>4 yanlış = 1 doğru götürür</span>
+      </footer>
+    </main>
+
+    <dialog class="start-dialog" id="start-dialog" aria-labelledby="start-dialog-title">
+      <form id="start-session-form">
+        <div class="dialog-heading">
+          <div>
+            <h2 id="start-dialog-title">Yeni paragraf çalışması</h2>
+            <p>Önce kitabı ve test numarasını seçin.</p>
+          </div>
+          <button class="dialog-close" id="close-start-dialog" type="button" aria-label="Pencereyi kapat">×</button>
+        </div>
+        <label class="dialog-field">
+          <span>Kitap</span>
+          <select id="session-book" name="bookId" required>
+            <option value="">Kitap seçin</option>
+          </select>
+        </label>
+        <label class="dialog-field">
+          <span>Test numarası</span>
+          <input id="session-test-number" name="testNumber" type="number" min="1" max="10000" step="1" value="1" required>
+        </label>
+        <p class="dialog-empty" id="dialog-empty" hidden>Başlamadan önce kitaplığınıza bir kitap ekleyin.</p>
+        <div class="dialog-actions">
+          <button class="button button-text" id="add-book-from-dialog" type="button">Kitap ekle</button>
+          <div>
+            <button class="button button-secondary" id="cancel-start" type="button">Vazgeç</button>
+            <button class="button button-primary" id="confirm-start" type="submit">Başlat</button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

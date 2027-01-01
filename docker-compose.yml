@@ -1,0 +1,13 @@
+services:
+  paragraf-sayaci:
+    build: .
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      PORT: 3000
+      DATA_FILE: /app/data/records.json
+      BOOKS_FILE: /app/data/books.json
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
+    init: true
