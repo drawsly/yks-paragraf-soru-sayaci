@@ -107,14 +107,18 @@ kbd {
   display: grid;
   width: 34px;
   height: 34px;
+  padding: 2px;
+  flex: 0 0 auto;
   place-items: center;
   color: var(--ink);
   background: #edf1f2;
   border-radius: var(--radius-sm);
-  font-family: Georgia, serif;
-  font-size: 21px;
-  font-weight: 700;
-  line-height: 1;
+}
+
+.brand-mark-icon {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .brand-text {
