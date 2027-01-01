@@ -18,7 +18,7 @@ Durdurmak için `docker compose down` komutunu kullanın. Kayıtlar `./data/reco
 
 Metin ve form alanlarında kısayollar devre dışıdır. Son soru süresi oturum bitirilirken otomatik kaydedilir. Eski oturumlarda `lapTimes` alanı bulunmayabilir; arayüz bunları tur detayı olmadan göstermeye devam eder.
 
-Soru sayısı, kaydedilen turlardan otomatik hesaplanır. İstatistik sekmesi toplam çalışma süresini, toplam süre/toplam soru üzerinden ağırlıklı ortalama soru süresini ve kitap bazındaki süre özetlerini gösterir. Eski kayıt dosyaları korunur; yeni oturumlarda doğru/yanlış sonucu istenmez.
+Soru sayısı, kaydedilen turlardan otomatik hesaplanır. İstatistik sekmesi toplam çalışma süresini, son 7 günün günlük çalışma grafiğini, toplam süre/toplam soru üzerinden ağırlıklı ortalama soru süresini ve kitap bazındaki süre özetlerini gösterir. Eski kayıt dosyaları korunur; yeni oturumlarda doğru/yanlış sonucu istenmez.
 
 ## Dosya yapısı
 

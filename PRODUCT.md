@@ -25,9 +25,9 @@ The learner chooses a book and test, times a practice session with optional ques
 ## Capabilities and Constraints
 
 - Confirmed: a `Date.now()`-based timer, automatic session recording on finish, optional notes, history with average seconds per question, and record deletion.
-- Confirmed: Space/N/R timer shortcuts, per-question lap times, persistent book management with book/test session context, and a statistics view summarizing net, pace, and book-level history.
+- Confirmed: Space/N/R timer shortcuts, per-question lap times, persistent book management with book/test session context, and a statistics view summarizing pace, weekly activity, and book-level history.
 - Confirmed: Node.js with Express and a lightweight HTML/CSS/Vanilla JS interface; Docker Compose serves the app at `localhost:3000`.
-- Confirmed: question counts are derived from recorded laps; statistics summarize total practice time, pace, and book-level sessions.
+- Confirmed: question counts are derived from recorded laps; statistics summarize total practice time, pace, the last seven days of activity, and book-level sessions.
 - Confirmed: records and the book list are persisted in server-side JSON files under `data/` and mounted from the host; browser storage must not hold application records.
 - Working assumption, inferred from the MVP scope: this is a practice-tracking tool, not a question authoring or answer-grading system.
 - Working assumption, inferred from the requested file-based option: JSON file persistence is suitable for this single-user local deployment.

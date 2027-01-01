@@ -47,6 +47,9 @@ const totalQuestionsElement = document.querySelector('#total-questions');
 const statisticsSessionCount = document.querySelector('#statistics-session-count');
 const bookStatisticsBody = document.querySelector('#book-statistics-body');
 const statisticsEmpty = document.querySelector('#statistics-empty');
+const weeklyTotalElement = document.querySelector('#weekly-total');
+const activityChart = document.querySelector('#activity-chart');
+const activityEmpty = document.querySelector('#activity-empty');
 
 let state = 'idle';
 let currentView = 'practice';
@@ -292,6 +295,64 @@ function getQuestionCount(record) {
   return Array.isArray(record.lapTimes) ? record.lapTimes.length : 0;
 }
 
+function localDateKey(date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+function renderActivityChart() {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const days = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(today);
+    date.setDate(today.getDate() - (6 - index));
+    return { date, key: localDateKey(date), seconds: 0, sessions: 0 };
+  });
+  const dayByKey = new Map(days.map((day) => [day.key, day]));
+
+  for (const record of records) {
+    const date = new Date(record.createdAt);
+    if (Number.isNaN(date.getTime())) continue;
+    const day = dayByKey.get(localDateKey(date));
+    if (!day) continue;
+    day.seconds += record.durationSeconds;
+    day.sessions += 1;
+  }
+
+  const peakSeconds = Math.max(1, ...days.map((day) => day.seconds));
+  const totalSeconds = days.reduce((sum, day) => sum + day.seconds, 0);
+  weeklyTotalElement.textContent = formatClock(totalSeconds);
+  activityEmpty.hidden = days.some((day) => day.sessions > 0);
+  activityChart.replaceChildren();
+
+  for (const day of days) {
+    const item = document.createElement('li');
+    item.className = 'activity-day';
+    if (day.key === localDateKey(today)) item.classList.add('is-today');
+    if (day.seconds === 0) item.classList.add('is-empty');
+    const weekday = document.createElement('span');
+    weekday.className = 'activity-weekday';
+    weekday.textContent = new Intl.DateTimeFormat('tr-TR', { weekday: 'short' })
+      .format(day.date)
+      .replace('.', '');
+    const value = document.createElement('span');
+    value.className = 'activity-time';
+    value.textContent = day.seconds === 0 ? '—' : formatClock(day.seconds);
+    const track = document.createElement('div');
+    track.className = 'activity-track';
+    const fill = document.createElement('div');
+    fill.className = 'activity-fill';
+    fill.style.setProperty('--activity-level', String(day.seconds === 0 ? 0 : Math.max(0.04, day.seconds / peakSeconds)));
+    track.append(fill);
+    const dateLabel = document.createElement('time');
+    dateLabel.className = 'activity-date';
+    dateLabel.dateTime = day.key;
+    dateLabel.textContent = String(day.date.getDate());
+    item.setAttribute('aria-label', `${weekday.textContent} ${day.date.getDate()}: ${formatClock(day.seconds)}, ${day.sessions} oturum`);
+    item.append(value, track, weekday, dateLabel);
+    activityChart.append(item);
+  }
+}
+
 function createCell(text, className = '') {
   const cell = document.createElement('td');
   cell.textContent = text;
@@ -460,6 +521,7 @@ function renderStatistics() {
   totalDurationElement.textContent = formatClock(totalSeconds);
   totalQuestionsElement.textContent = String(allQuestions);
   averageSecondsElement.textContent = totalQuestions > 0 ? `${formatAverage(questionSeconds, totalQuestions)} sn` : '—';
+  renderActivityChart();
   renderBookStatistics();
 }
 

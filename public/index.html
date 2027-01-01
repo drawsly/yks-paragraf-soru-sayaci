@@ -146,7 +146,7 @@
             </div>
           </div>
           <div class="table-shell">
-            <div class="table-scroll">
+            <div class="table-scroll" role="region" tabindex="0" aria-label="Çalışma geçmişi tablosu. Yatay kaydırılabilir.">
               <table>
                 <thead>
                   <tr>
@@ -193,10 +193,22 @@
           </div>
         </div>
 
+        <section class="activity-section" aria-labelledby="activity-title">
+          <div class="activity-heading">
+            <div>
+              <h2 id="activity-title">Son 7 gün</h2>
+              <p class="activity-description">Günlük çalışma süresi</p>
+            </div>
+            <strong id="weekly-total">00:00</strong>
+          </div>
+          <ol class="activity-chart" id="activity-chart" aria-label="Son yedi günün günlük çalışma süreleri"></ol>
+          <p class="activity-empty" id="activity-empty" hidden>Bu hafta henüz çalışma kaydı yok.</p>
+        </section>
+
         <section class="book-statistics" aria-labelledby="book-statistics-title">
           <h2 id="book-statistics-title">Kitap bazında</h2>
           <div class="table-shell">
-            <div class="table-scroll">
+            <div class="table-scroll" role="region" tabindex="0" aria-label="Kitap bazındaki istatistikler. Yatay kaydırılabilir.">
               <table>
                 <thead>
                   <tr>
