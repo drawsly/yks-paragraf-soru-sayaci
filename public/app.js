@@ -1,10 +1,13 @@
 const timerElement = document.querySelector('#timer');
 const timerPanel = document.querySelector('.timer-panel');
 const statusElement = document.querySelector('#session-status');
+const statusLabelElement = document.querySelector('#session-status .status-label');
 const captionElement = document.querySelector('#timer-caption');
 const sessionContext = document.querySelector('#session-context');
 const topStartButton = document.querySelector('#start-session-button');
+const workbenchStartButton = document.querySelector('#workbench-start-button');
 const pauseButton = document.querySelector('#pause-button');
+const pauseButtonLabel = document.querySelector('#pause-button-label');
 const lapButton = document.querySelector('#lap-button');
 const resetButton = document.querySelector('#reset-button');
 const finishButton = document.querySelector('#finish-button');
@@ -15,6 +18,7 @@ const currentLapTime = document.querySelector('#current-lap-time');
 const lapList = document.querySelector('#lap-list');
 const lapDialog = document.querySelector('#lap-dialog');
 const lapDialogContext = document.querySelector('#lap-dialog-context');
+const lapDialogSummary = document.querySelector('#lap-dialog-summary');
 const lapDialogList = document.querySelector('#lap-dialog-list');
 const recordCount = document.querySelector('#record-count');
 const recordsBody = document.querySelector('#records-body');
@@ -39,6 +43,7 @@ const practiceTab = document.querySelector('#practice-tab');
 const statisticsTab = document.querySelector('#statistics-tab');
 const averageSecondsElement = document.querySelector('#average-seconds');
 const totalDurationElement = document.querySelector('#total-duration');
+const totalQuestionsElement = document.querySelector('#total-questions');
 const statisticsSessionCount = document.querySelector('#statistics-session-count');
 const bookStatisticsBody = document.querySelector('#book-statistics-body');
 const statisticsEmpty = document.querySelector('#statistics-empty');
@@ -94,7 +99,7 @@ function setState(nextState) {
   state = nextState;
   timerPanel.dataset.state = state;
   statusElement.dataset.state = state;
-  statusElement.textContent = {
+  statusLabelElement.textContent = {
     idle: 'Hazır',
     running: 'Çalışıyor',
     paused: 'Duraklatıldı',
@@ -107,9 +112,10 @@ function setState(nextState) {
   const isComplete = state === 'complete';
 
   topStartButton.disabled = !isIdle;
-  topStartButton.textContent = isIdle ? 'Paragrafa Başla' : 'Oturum açık';
+  topStartButton.querySelector('span').textContent = isIdle ? 'Paragrafa Başla' : 'Oturum açık';
+  workbenchStartButton.hidden = !isIdle;
   pauseButton.hidden = isIdle || isComplete;
-  pauseButton.textContent = isPaused ? 'Devam Et' : 'Duraklat';
+  pauseButtonLabel.textContent = isPaused ? 'Devam Et' : 'Duraklat';
   lapButton.hidden = isIdle || isComplete;
   lapButton.disabled = !isRunning;
   resetButton.hidden = !isPaused;
@@ -314,9 +320,32 @@ function createLapCell(record) {
   button.addEventListener('click', () => {
     const testLabel = record.testNumber ? ` · Test ${record.testNumber}` : '';
     lapDialogContext.textContent = `${getBookName(record)}${testLabel} · ${formatDate(record.createdAt)}`;
+
+    const minSeconds = Math.min(...times);
+    const maxSeconds = Math.max(...times);
+    const avgSeconds = times.reduce((sum, s) => sum + s, 0) / times.length;
+    lapDialogSummary.replaceChildren();
+    for (const [label, value] of [
+      ['Soru', String(times.length)],
+      ['Ortalama', `${formatAverage(avgSeconds, 1)} sn`],
+      ['En hızlı', formatClock(minSeconds)],
+      ['En yavaş', formatClock(maxSeconds)],
+    ]) {
+      const chip = document.createElement('span');
+      chip.className = 'lap-summary-chip';
+      const strong = document.createElement('strong');
+      strong.textContent = value;
+      chip.append(`${label}: `, strong);
+      lapDialogSummary.append(chip);
+    }
+
     lapDialogList.replaceChildren();
     times.forEach((seconds, index) => {
       const item = document.createElement('li');
+      if (times.length > 1) {
+        if (seconds === minSeconds) item.className = 'lap-fastest';
+        else if (seconds === maxSeconds) item.className = 'lap-slowest';
+      }
       const label = document.createElement('span');
       label.textContent = `Soru ${index + 1}`;
       const time = document.createElement('time');
@@ -337,11 +366,21 @@ function renderRecords() {
 
   for (const record of records) {
     const row = document.createElement('tr');
-    const testLabel = record.testNumber ? ` · Test ${record.testNumber}` : '';
     const questionCount = getQuestionCount(record);
+
+    const sessionCell = document.createElement('td');
+    sessionCell.className = 'session-cell';
+    sessionCell.textContent = getBookName(record);
+    if (record.testNumber) {
+      const badge = document.createElement('span');
+      badge.className = 'test-badge';
+      badge.textContent = `Test ${record.testNumber}`;
+      sessionCell.append(badge);
+    }
+
     row.append(
       createCell(formatDate(record.createdAt)),
-      createCell(`${getBookName(record)}${testLabel}`, 'session-cell'),
+      sessionCell,
       createCell(formatClock(record.durationSeconds), 'numeric'),
       createCell(String(questionCount), 'numeric'),
       createCell(formatAverage(record.durationSeconds, questionCount), 'numeric'),
@@ -379,14 +418,33 @@ function renderBookStatistics() {
 
   const sortedGroups = [...groups.values()].sort((a, b) => a.name.localeCompare(b.name, 'tr'));
   statisticsEmpty.hidden = sortedGroups.length !== 0;
+  const totalBookSeconds = sortedGroups.reduce((sum, group) => sum + group.seconds, 0);
   for (const group of sortedGroups) {
     const row = document.createElement('tr');
+    const pct = totalBookSeconds > 0 ? Math.round((group.seconds / totalBookSeconds) * 100) : 0;
+    const shareCell = document.createElement('td');
+    shareCell.className = 'share-cell';
+    const wrap = document.createElement('div');
+    wrap.className = 'share-bar-wrap';
+    const track = document.createElement('div');
+    track.className = 'share-bar-track';
+    const fill = document.createElement('div');
+    fill.className = 'share-bar-fill';
+    fill.style.width = `${pct}%`;
+    track.append(fill);
+    const pctLabel = document.createElement('span');
+    pctLabel.className = 'share-bar-pct';
+    pctLabel.textContent = `%${pct}`;
+    wrap.append(track, pctLabel);
+    shareCell.append(wrap);
+
     row.append(
-      createCell(group.name),
+      createCell(group.name, 'session-cell'),
       createCell(String(group.sessions), 'numeric'),
       createCell(String(group.questions), 'numeric'),
       createCell(formatClock(group.seconds), 'numeric'),
       createCell(formatAverage(group.questionSeconds, group.questions), 'numeric'),
+      shareCell,
     );
     bookStatisticsBody.append(row);
   }
@@ -395,10 +453,12 @@ function renderBookStatistics() {
 function renderStatistics() {
   statisticsSessionCount.textContent = String(records.length);
   const totalSeconds = records.reduce((sum, record) => sum + record.durationSeconds, 0);
+  const allQuestions = records.reduce((sum, record) => sum + getQuestionCount(record), 0);
   const recordsWithQuestions = records.filter((record) => getQuestionCount(record) > 0);
   const totalQuestions = recordsWithQuestions.reduce((sum, record) => sum + getQuestionCount(record), 0);
   const questionSeconds = recordsWithQuestions.reduce((sum, record) => sum + record.durationSeconds, 0);
   totalDurationElement.textContent = formatClock(totalSeconds);
+  totalQuestionsElement.textContent = String(allQuestions);
   averageSecondsElement.textContent = totalQuestions > 0 ? `${formatAverage(questionSeconds, totalQuestions)} sn` : '—';
   renderBookStatistics();
 }
@@ -408,6 +468,7 @@ async function loadRecords() {
     records = await request('/api/records');
     renderRecords();
     renderStatistics();
+    renderBooks();
     return true;
   } catch (error) {
     recordCount.textContent = 'Kayıtlar yüklenemedi';
@@ -437,13 +498,17 @@ function renderBooks() {
     item.className = 'book-item';
     const name = document.createElement('span');
     name.textContent = book.name;
+    const sessionCount = records.filter((r) => r.bookId === book.id || r.bookName === book.name).length;
+    const badge = document.createElement('span');
+    badge.className = 'book-session-badge';
+    badge.textContent = `${sessionCount} oturum`;
     const deleteButton = document.createElement('button');
     deleteButton.type = 'button';
     deleteButton.className = 'book-delete';
     deleteButton.textContent = 'Sil';
     deleteButton.setAttribute('aria-label', `${book.name} kitabını sil`);
     deleteButton.addEventListener('click', () => deleteBook(book));
-    item.append(name, deleteButton);
+    item.append(name, badge, deleteButton);
     booksList.append(item);
   }
   populateBookSelect();
@@ -461,6 +526,14 @@ async function loadBooks() {
   }
 }
 
+function suggestNextTestNumber(bookId) {
+  if (!bookId) return 1;
+  const book = books.find((b) => b.id === bookId);
+  const matching = records.filter((r) => (r.bookId === bookId || (book && r.bookName === book.name)) && Number.isSafeInteger(r.testNumber));
+  if (matching.length === 0) return 1;
+  return Math.min(10000, Math.max(...matching.map((r) => r.testNumber)) + 1);
+}
+
 async function openStartDialog() {
   if (state !== 'idle') {
     showNotice('Yeni oturum başlatmadan önce mevcut oturumu bitirin veya sıfırlayın.');
@@ -468,7 +541,7 @@ async function openStartDialog() {
   }
   if (!await loadBooks()) return;
   populateBookSelect();
-  sessionTestNumber.value = '1';
+  sessionTestNumber.value = String(suggestNextTestNumber(sessionBookSelect.value));
   startDialog.showModal();
 }
 
@@ -506,6 +579,7 @@ function switchView(view) {
 }
 
 topStartButton.addEventListener('click', openStartDialog);
+workbenchStartButton.addEventListener('click', openStartDialog);
 pauseButton.addEventListener('click', () => {
   if (state === 'running') pauseTimer();
   else if (state === 'paused') resumeTimer();
@@ -528,6 +602,7 @@ document.querySelector('#add-book-from-dialog').addEventListener('click', () => 
 
 sessionBookSelect.addEventListener('change', () => {
   confirmStartButton.disabled = !sessionBookSelect.value;
+  sessionTestNumber.value = String(suggestNextTestNumber(sessionBookSelect.value));
 });
 
 startSessionForm.addEventListener('submit', (event) => {

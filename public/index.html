@@ -1,11 +1,4 @@
 <!doctype html>
-<!--
-THESIS: A timed paragraph set is a focused work interval; keep the timer and its controls central.
-OWN-WORLD: Exam answer-sheet paper, ink-blue rules, charcoal text, a vermilion live timing cue; tabular figures and ruled form controls.
-STORY: Choose a book and test, time each question, add an optional note, then review saved sessions.
-FIRST VIEWPORT: Header action opens the book/test dialog; the timer is the workbench, with a single optional note.
-FORM: Candidate 7 of seven grounded directions, staged as a clear work surface with tools at its perimeter; seed key 66727549.
--->
 <html lang="tr">
   <head>
     <meta charset="utf-8">
@@ -20,10 +13,17 @@ FORM: Candidate 7 of seven grounded directions, staged as a clear work surface w
     <header class="topbar">
       <a class="brand" href="/" aria-label="Paragraf Defteri ana sayfa">
         <span class="brand-mark" aria-hidden="true">¶</span>
-        <span>Paragraf Defteri</span>
+        <span class="brand-text">
+          <span class="brand-title">Paragraf Defteri</span>
+          <span class="brand-sub">YKS Türkçe · Çalışma Kaydı</span>
+        </span>
       </a>
-      <p class="topbar-note">YKS TÜRKÇE <span aria-hidden="true">/</span> ÇALIŞMA KAYDI</p>
-      <button class="button button-primary topbar-action" id="start-session-button" type="button">Paragrafa Başla</button>
+      <button class="button button-primary topbar-action" id="start-session-button" type="button">
+        <svg class="btn-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <path d="M4.5 3.2a.6.6 0 0 1 .9-.52l7.5 4.8a.6.6 0 0 1 0 1.04l-7.5 4.8A.6.6 0 0 1 4.5 12.8V3.2Z"/>
+        </svg>
+        <span>Paragrafa Başla</span>
+      </button>
     </header>
 
     <main class="page-shell">
@@ -36,52 +36,91 @@ FORM: Candidate 7 of seven grounded directions, staged as a clear work surface w
 
       <div id="practice-view">
         <section class="workbench" aria-labelledby="page-title">
-          <div class="timer-panel">
+          <div class="timer-panel" data-state="idle">
             <div class="section-heading">
-              <h1 id="page-title">Paragraf çalışması</h1>
-              <span id="session-status" class="status" data-state="idle">Hazır</span>
+              <div>
+                <h1 id="page-title">Paragraf çalışması</h1>
+                <p id="session-context" class="session-context">Kitap ve test seçerek başlayın.</p>
+              </div>
+              <span id="session-status" class="status" data-state="idle">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span class="status-label">Hazır</span>
+              </span>
             </div>
-            <p id="session-context" class="session-context">Kitap ve test seçerek başlayın.</p>
 
-            <div class="timer-display" aria-label="Geçen süre">
-              <span id="timer" role="timer" aria-live="off">00:00</span>
+            <div class="timer-stage">
+              <div class="timer-display" aria-label="Geçen süre">
+                <span id="timer" role="timer" aria-live="off">00:00</span>
+              </div>
+              <div class="lap-readout" aria-live="polite">
+                <div class="lap-metric">
+                  <span class="lap-metric-label">Tamamlanan soru</span>
+                  <strong id="lap-count">0</strong>
+                </div>
+                <div class="lap-metric">
+                  <span class="lap-metric-label">Bu soru süresi</span>
+                  <time id="current-lap-time">00:00</time>
+                </div>
+              </div>
             </div>
-            <div class="lap-readout" aria-live="polite">
-              <span><strong id="lap-count">0</strong> soru süresi</span>
-              <span>Bu soru <time id="current-lap-time">00:00</time></span>
-            </div>
+
             <p class="timer-caption" id="timer-caption" aria-live="polite">Hazır olduğunuzda oturumu başlatın.</p>
 
             <div class="timer-controls" aria-label="Sayaç kontrolleri">
-              <button class="button button-secondary" id="pause-button" type="button" hidden>Duraklat</button>
-              <button class="button button-secondary" id="lap-button" type="button" hidden disabled>Sonraki soru · N</button>
-              <button class="button button-secondary" id="reset-button" type="button" hidden>Sıfırla · R</button>
+              <button class="button button-primary" id="workbench-start-button" type="button">
+                <svg class="btn-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                  <path d="M4.5 3.2a.6.6 0 0 1 .9-.52l7.5 4.8a.6.6 0 0 1 0 1.04l-7.5 4.8A.6.6 0 0 1 4.5 12.8V3.2Z"/>
+                </svg>
+                <span>Oturumu Başlat</span>
+                <kbd class="kbd-hint">Space</kbd>
+              </button>
+              <button class="button button-secondary" id="lap-button" type="button" hidden disabled>
+                <span>Sonraki soru</span>
+                <kbd class="kbd-hint">N</kbd>
+              </button>
+              <button class="button button-secondary" id="pause-button" type="button" hidden>
+                <span id="pause-button-label">Duraklat</span>
+                <kbd class="kbd-hint">Space</kbd>
+              </button>
+              <button class="button button-secondary" id="reset-button" type="button" hidden>
+                <span>Sıfırla</span>
+                <kbd class="kbd-hint">R</kbd>
+              </button>
               <button class="button button-primary" id="finish-button" type="button" hidden>Bitir &amp; Kaydet</button>
               <button class="button button-text" id="discard-button" type="button" hidden>Oturumu at</button>
             </div>
+
             <label class="session-note-field" for="session-note">
-              <span>Not <span class="optional">isteğe bağlı</span></span>
-              <input id="session-note" type="text" maxlength="500" placeholder="Bu çalışmayla ilgili kısa bir not" disabled>
+              <span>Oturum notu <span class="optional">isteğe bağlı</span></span>
+              <input id="session-note" type="text" maxlength="500" placeholder="Bu çalışmayla ilgili kısa bir not (ör. ana düşünce sorularında yavaşladım)" disabled>
             </label>
+
             <ol class="lap-list" id="lap-list" aria-label="Son kaydedilen soru süreleri" aria-live="polite"></ol>
           </div>
         </section>
 
         <details class="books-section" id="books-disclosure" aria-labelledby="books-title">
           <summary class="books-summary">
-            <h2 id="books-title">Kitaplığım</h2>
-            <span class="book-count" id="book-count">0 kitap</span>
+            <div class="books-summary-title">
+              <h2 id="books-title">Kitaplığım</h2>
+              <span class="book-count" id="book-count">0 kitap</span>
+            </div>
+            <span class="books-chevron" aria-hidden="true">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 6l4 4 4-4"/>
+              </svg>
+            </span>
           </summary>
           <div class="books-content">
             <div class="books-heading">
-              <p class="history-count">Oturum başlatırken kitap ve test seçin.</p>
+              <p class="history-count">Oturum başlatırken kitap ve test numarası seçilir.</p>
               <form class="book-form" id="book-form">
                 <label class="visually-hidden" for="book-name">Kitap adı</label>
-                <input id="book-name" name="name" type="text" maxlength="120" placeholder="Kitap adı" required>
+                <input id="book-name" name="name" type="text" maxlength="120" placeholder="Yeni kitap adı…" required>
                 <button class="button button-secondary" id="add-book-button" type="submit">Yeni Ekle</button>
               </form>
             </div>
-            <p class="empty-state book-empty" id="books-empty" hidden>Henüz kitap eklenmemiş.</p>
+            <p class="empty-state book-empty" id="books-empty" hidden>Henüz kitap eklenmemiş. Başlamak için bir paragraf kitabı ekleyin.</p>
             <ul class="book-list" id="books-list" aria-label="Eklenmiş paragraf kitapları"></ul>
           </div>
         </details>
@@ -93,70 +132,84 @@ FORM: Candidate 7 of seven grounded directions, staged as a clear work surface w
               <p id="record-count" class="history-count">Kayıtlar sunucudan yükleniyor…</p>
             </div>
           </div>
-          <div class="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Tarih</th>
-                  <th scope="col">Kitap / test</th>
-                  <th scope="col">Süre</th>
-                  <th scope="col">Soru</th>
-                  <th scope="col">Ort. sn / soru</th>
-                  <th scope="col">Tur süreleri</th>
-                  <th scope="col">Not</th>
-                  <th scope="col"><span class="visually-hidden">İşlem</span></th>
-                </tr>
-              </thead>
-              <tbody id="records-body"></tbody>
-            </table>
-            <p class="empty-state" id="empty-state" hidden>Henüz kayıt yok. İlk paragraf çalışmanızı başlatın.</p>
+          <div class="table-shell">
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Tarih</th>
+                    <th scope="col">Kitap / test</th>
+                    <th scope="col">Süre</th>
+                    <th scope="col">Soru</th>
+                    <th scope="col">Ort. sn / soru</th>
+                    <th scope="col">Tur süreleri</th>
+                    <th scope="col">Not</th>
+                    <th scope="col"><span class="visually-hidden">İşlem</span></th>
+                  </tr>
+                </thead>
+                <tbody id="records-body"></tbody>
+              </table>
+              <p class="empty-state" id="empty-state" hidden>Henüz kayıt yok. İlk paragraf çalışmanızı başlatın.</p>
+            </div>
           </div>
         </section>
       </div>
 
       <section id="statistics-view" class="statistics-view" aria-labelledby="statistics-title" hidden>
-        <h1 id="statistics-title">İstatistik</h1>
-        <p class="statistics-intro">Kaydedilmiş çalışma oturumlarının özeti.</p>
+        <div class="statistics-header">
+          <h1 id="statistics-title">İstatistik</h1>
+          <p class="statistics-intro">Kaydedilmiş çalışma oturumlarının özeti ve kitap bazında dağılımı.</p>
+        </div>
+
         <div class="stat-strip" aria-live="polite">
-          <div>
-            <span>Toplam çalışma süresi</span>
-            <strong id="total-duration">00:00</strong>
+          <div class="stat-card">
+            <span class="stat-label">Toplam çalışma süresi</span>
+            <strong class="stat-value" id="total-duration">00:00</strong>
           </div>
-          <div>
-            <span>Soru başına ortalama süre</span>
-            <strong id="average-seconds">—</strong>
+          <div class="stat-card">
+            <span class="stat-label">Soru başına ortalama</span>
+            <strong class="stat-value" id="average-seconds">—</strong>
           </div>
-          <div>
-            <span>Toplam oturum</span>
-            <strong id="statistics-session-count">0</strong>
+          <div class="stat-card">
+            <span class="stat-label">Toplam çözülen soru</span>
+            <strong class="stat-value" id="total-questions">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Toplam oturum</span>
+            <strong class="stat-value" id="statistics-session-count">0</strong>
           </div>
         </div>
+
         <section class="book-statistics" aria-labelledby="book-statistics-title">
           <h2 id="book-statistics-title">Kitap bazında</h2>
-          <div class="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Kitap</th>
-                  <th scope="col">Oturum</th>
-                  <th scope="col">Soru</th>
-                  <th scope="col">Toplam süre</th>
-                  <th scope="col">Ort. sn / soru</th>
-                </tr>
-              </thead>
-              <tbody id="book-statistics-body"></tbody>
-            </table>
-            <p class="empty-state" id="statistics-empty" hidden>İstatistik için henüz kayıtlı oturum yok.</p>
+          <div class="table-shell">
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Kitap</th>
+                    <th scope="col">Oturum</th>
+                    <th scope="col">Soru</th>
+                    <th scope="col">Toplam süre</th>
+                    <th scope="col">Ort. sn / soru</th>
+                    <th scope="col">Pay</th>
+                  </tr>
+                </thead>
+                <tbody id="book-statistics-body"></tbody>
+              </table>
+              <p class="empty-state" id="statistics-empty" hidden>İstatistik için henüz kayıtlı oturum yok.</p>
+            </div>
           </div>
         </section>
       </section>
 
       <footer class="page-footer">
         <span>Veriler bu bilgisayardaki sunucu dosyasında saklanır.</span>
+        <span class="footer-shortcuts">Kısayollar: <kbd>Space</kbd> Başlat / Duraklat · <kbd>N</kbd> Sonraki soru · <kbd>R</kbd> Sıfırla</span>
       </footer>
     </main>
 
-    <dialog class="start-dialog" id="start-dialog" aria-labelledby="start-dialog-title">
+    <dialog class="modal-dialog start-dialog" id="start-dialog" aria-labelledby="start-dialog-title">
       <form id="start-session-form">
         <div class="dialog-heading">
           <div>
@@ -177,7 +230,7 @@ FORM: Candidate 7 of seven grounded directions, staged as a clear work surface w
         </label>
         <p class="dialog-empty" id="dialog-empty" hidden>Başlamadan önce kitaplığınıza bir kitap ekleyin.</p>
         <div class="dialog-actions">
-          <button class="button button-text" id="add-book-from-dialog" type="button">Kitap ekle</button>
+          <button class="button button-text" id="add-book-from-dialog" type="button">+ Kitap ekle</button>
           <div>
             <button class="button button-secondary" id="cancel-start" type="button">Vazgeç</button>
             <button class="button button-primary" id="confirm-start" type="submit">Başlat</button>
@@ -185,7 +238,8 @@ FORM: Candidate 7 of seven grounded directions, staged as a clear work surface w
         </div>
       </form>
     </dialog>
-    <dialog class="lap-dialog" id="lap-dialog" aria-labelledby="lap-dialog-title">
+
+    <dialog class="modal-dialog lap-dialog" id="lap-dialog" aria-labelledby="lap-dialog-title">
       <form method="dialog">
         <div class="dialog-heading">
           <div>
@@ -194,8 +248,9 @@ FORM: Candidate 7 of seven grounded directions, staged as a clear work surface w
           </div>
           <button class="dialog-close" type="submit" aria-label="Pencereyi kapat">×</button>
         </div>
+        <div class="lap-dialog-summary" id="lap-dialog-summary"></div>
         <ol class="lap-dialog-list" id="lap-dialog-list"></ol>
-        <div class="dialog-actions">
+        <div class="dialog-actions lap-dialog-actions">
           <button class="button button-secondary" type="submit">Kapat</button>
         </div>
       </form>
